@@ -1,16 +1,16 @@
 flowchart TD
     subgraph Customer["Клієнт (Customer)"]
         Start(["Початок"]) --> ClickPay["Натиснути Оплатити / Повторити оплату"]
-        ClickPay --> ShowErr["Показати повідомлення про відмову"] --> EndReject(["Кінець: Відмовлено"])
+        ShowErr["Показати повідомлення про відмову"] --> EndReject(["Кінець: Відмовлено"])
         RedirectGW["Перейти на сторінку шлюзу та оплатити"] --> WaitRes{"Чекати результат"}
         ShowTimeout["Показати: Шлюз не відповів вчасно"] --> EndTimeout(["Кінець: Таймаут"])
         ShowDeclined["Показати: Оплату відхилено"] --> EndDeclined(["Кінець: Відхилено шлюзом"])
         ShowPaid["Показати: Замовлення оплачено"] --> EndPaid(["Кінець: Успіх"])
-        ShowRefundUI["Показати: Товар закінчився, кошти буде повернено"] --> JoinRefund
+        ShowRefundUI["Показати: Товар закінчився, кошти буде повернено / статус замовлення"] --> JoinRefund
     end
 
     subgraph System["Система (Payment Service + DB)"]
-        ClickPay --> CheckOrder{"Orders.status == new і спроб менше 5?"}
+        ClickPay --> CheckOrder{"Orders.status == new, немає pending і спроб менше 5?"}
         CheckOrder -- "Ні" --> ShowErr
         CheckOrder -- "Так" --> CreatePay["Створити Payment(status = pending)"]
         CreatePay --> SendReq["Надіслати повідомлення: createPaymentRequest"]
@@ -29,14 +29,15 @@ flowchart TD
 
         CheckStatus -- "success" --> TxCheck{"Orders.status == new і stock вистачає?"}
         TxCheck -- "Так" --> SetPaid["Транзакція: Payment = paid, Orders = paid, списати stock, HTTP 200"] --> ShowPaid
-        TxCheck -- "Ні" --> SetCancel["Транзакція: Payment = paid, Orders = cancelled, HTTP 200"]
-        SetCancel --> ForkRefund{{"Fork: паралельні дії"}}
+        TxCheck -- "Ні" --> CheckNewStock{"Orders.status == new (бракує stock)?"}
+        CheckNewStock -- "Так" --> SetPaidCancel["Транзакція: Payment = paid, Orders = cancelled, stock без змін, HTTP 200"] --> ForkRefund
+        CheckNewStock -- "Ні (вже paid або cancelled)" --> SetPaidKeepOrder["Транзакція: Payment = paid, Orders без змін, stock без змін, HTTP 200"] --> ForkRefund
 
-        ForkRefund --> PrepMsg["Підготувати сповіщення на сторінці замовлення"] --> ShowRefundUI
+        ForkRefund{{"Fork: паралельні дії"}} --> PrepMsg["Підготувати сповіщення на сторінці замовлення"] --> ShowRefundUI
         ForkRefund --> SendRefund["Надіслати повідомлення: refundPayment"]
         SendRefund --> WaitRefund{"Отримано refundCallback(refunded)?"}
         WaitRefund -- "Так" --> SetRefunded["Payment = refunded, HTTP 200"] --> JoinRefund
-        WaitRefund -- "Ні" --> JoinRefund
+        WaitRefund -- "Ні (поза автообробкою)" --> JoinRefund
 
         JoinRefund{{"Join"}} --> EndRefund(["Кінець: Повернення оброблено"])
     end
