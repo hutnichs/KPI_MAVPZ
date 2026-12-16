@@ -6,7 +6,8 @@ flowchart TD
         ShowTimeout["Показати: Шлюз не відповів вчасно"] --> EndTimeout(["Кінець: Таймаут"])
         ShowDeclined["Показати: Оплату відхилено"] --> EndDeclined(["Кінець: Відхилено шлюзом"])
         ShowPaid["Показати: Замовлення оплачено"] --> EndPaid(["Кінець: Успіх"])
-        ShowRefundUI["Показати: Товар закінчився, кошти буде повернено / статус замовлення"] --> JoinRefund
+        ShowOutOfStock["Показати: Товар закінчився, кошти буде повернено"] --> JoinRefund
+        ShowOrderState["Показати актуальний статус замовлення"] --> JoinRefund
     end
 
     subgraph System["Система (Payment Service + DB)"]
@@ -33,10 +34,16 @@ flowchart TD
         CheckNewStock -- "Так" --> SetPaidCancel["Транзакція: Payment = paid, Orders = cancelled, stock без змін, HTTP 200"] --> ForkRefund
         CheckNewStock -- "Ні (вже paid або cancelled)" --> SetPaidKeepOrder["Транзакція: Payment = paid, Orders без змін, stock без змін, HTTP 200"] --> ForkRefund
 
-        ForkRefund{{"Fork: паралельні дії"}} --> PrepMsg["Підготувати сповіщення на сторінці замовлення"] --> ShowRefundUI
+        ForkRefund{{"Fork: паралельні дії"}} --> CheckReasonUI{"Причина: брак товару?"}
+        CheckReasonUI -- "Так" --> ShowOutOfStock
+        CheckReasonUI -- "Ні" --> ShowOrderState
+
         ForkRefund --> SendRefund["Надіслати повідомлення: refundPayment"]
-        SendRefund --> WaitRefund{"Отримано refundCallback(refunded)?"}
-        WaitRefund -- "Так" --> SetRefunded["Payment = refunded, HTTP 200"] --> JoinRefund
+        SendRefund --> WaitRefund{"Отримано refundCallback?"}
+        WaitRefund -- "Так" --> CheckRefHmac{"Підпис HMAC та статус refunded валідні?"}
+        CheckRefHmac -- "Ні (конфлікт/помилка)" --> LogRefErr["Запис у журнал безпеки + HTTP 401/409"] --> JoinRefund
+        CheckRefHmac -- "Так (дубль refunded)" --> RespRefDup["HTTP 200 без змін"] --> JoinRefund
+        CheckRefHmac -- "Так (з paid у refunded)" --> SetRefunded["Оновити Payment = refunded + HTTP 200"] --> JoinRefund
         WaitRefund -- "Ні (поза автообробкою)" --> JoinRefund
 
         JoinRefund{{"Join"}} --> EndRefund(["Кінець: Повернення оброблено"])
