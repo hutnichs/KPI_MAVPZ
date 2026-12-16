@@ -3,7 +3,9 @@ flowchart TD
         Start(["Початок"]) --> ClickPay["Натиснути Оплатити / Повторити оплату"]
         ShowErr["Показати повідомлення про відмову"] --> EndReject(["Кінець: Відмовлено"])
         RedirectGW["Перейти на сторінку шлюзу та оплатити"] --> WaitRes{"Чекати результат"}
-        ShowTimeout["Показати: Шлюз не відповів вчасно"] --> EndTimeout(["Кінець: Таймаут"])
+        ShowTimeout["Показати: Шлюз не відповів вчасно"]
+        ShowTimeout --> ClickPay
+        ShowTimeout --> EndTimeout(["Кінець: Очікування повтору або пізнього callback"])
         ShowDeclined["Показати: Оплату відхилено"] --> EndDeclined(["Кінець: Відхилено шлюзом"])
         ShowPaid["Показати: Замовлення оплачено"] --> EndPaid(["Кінець: Успіх"])
         ShowOutOfStock["Показати: Товар закінчився, кошти буде повернено"] --> JoinRefund
@@ -18,6 +20,7 @@ flowchart TD
         SendReq --> RedirectGW
 
         WaitRes -- "Надійшов callback" --> RecvCb["Прийняти paymentCallback(status, signature)"]
+        ShowTimeout -. "Запізнілий callback після таймауту" .-> RecvCb
         RecvCb --> CheckHmac{"Підпис HMAC-SHA256 валідний?"}
         CheckHmac -- "Ні" --> Err401["Запис у журнал безпеки + HTTP 401"] --> End401(["Кінець: Невалідний підпис"])
         CheckHmac -- "Так" --> CheckExist{"Платіж pay_id існує?"}
@@ -40,10 +43,12 @@ flowchart TD
 
         ForkRefund --> SendRefund["Надіслати повідомлення: refundPayment"]
         SendRefund --> WaitRefund{"Отримано refundCallback?"}
-        WaitRefund -- "Так" --> CheckRefHmac{"Підпис HMAC та статус refunded валідні?"}
-        CheckRefHmac -- "Ні (конфлікт/помилка)" --> LogRefErr["Запис у журнал безпеки + HTTP 401/409"] --> JoinRefund
-        CheckRefHmac -- "Так (дубль refunded)" --> RespRefDup["HTTP 200 без змін"] --> JoinRefund
-        CheckRefHmac -- "Так (з paid у refunded)" --> SetRefunded["Оновити Payment = refunded + HTTP 200"] --> JoinRefund
+        WaitRefund -- "Так" --> CheckRefHmac{"Підпис HMAC-SHA256 валідний?"}
+        CheckRefHmac -- "Ні" --> ErrRef401["Запис у журнал безпеки + HTTP 401"] --> JoinRefund
+        CheckRefHmac -- "Так" --> CheckRefStatus{"Який статус / стан для refundCallback?"}
+        CheckRefStatus -- "Дубль refunded" --> RespRefDup["HTTP 200 без змін"] --> JoinRefund
+        CheckRefStatus -- "Конфлікт стану" --> ErrRef409["Запис у журнал безпеки + HTTP 409"] --> JoinRefund
+        CheckRefStatus -- "Валідний перехід у refunded" --> SetRefunded["Оновити Payment = refunded + HTTP 200"] --> JoinRefund
         WaitRefund -- "Ні (поза автообробкою)" --> JoinRefund
 
         JoinRefund{{"Join"}} --> EndRefund(["Кінець: Повернення оброблено"])
