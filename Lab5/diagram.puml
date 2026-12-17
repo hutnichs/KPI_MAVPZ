@@ -61,6 +61,7 @@ Delivery --> IDeliveryProvider
 DSA - IDeliveryProvider
 Delivery - IDeliveryWebhook
 Delivery --> DSA : HTTPS
+DSA --> IDeliveryWebhook : delivery status webhook
 
 Scheduler --> ISchedulerJobs
 Payment - ISchedulerJobs
@@ -69,6 +70,7 @@ Payment --> DA : IPaymentRepository / IInventoryRepository\nIOrderPaymentData / 
 Order --> DA : IOrderRepository / ITransactionManager
 Catalog --> DA : ICatalogRepository
 Delivery --> DA : IDeliveryRepository
+PGA --> Audit : ISecurityAuditWriter
 Payment --> DB : direct SQL
 DA --> DB : SQL / transactions
 @enduml
