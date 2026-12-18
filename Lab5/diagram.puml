@@ -58,7 +58,6 @@ PGA - IPaymentGateway
 PGA - IPaymentCallback
 PGA --> PGW : HTTPS / TLS 1.3
 PGW --> IPaymentCallback : paymentCallback / refundCallback (HMAC-SHA256)
-PGA --> Payment : verified callback
 
 Delivery --> IDeliveryProvider
 DSA - IDeliveryProvider
@@ -74,7 +73,6 @@ Order --> DA : IOrderRepository / ITransactionManager
 Catalog --> DA : ICatalogRepository
 Delivery --> DA : IDeliveryRepository
 PGA --> ISecurityAuditWriter
-Payment --> ISecurityAuditWriter
 Audit - ISecurityAuditWriter
 DA --> DB : SQL / transactions
 @enduml

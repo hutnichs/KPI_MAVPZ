@@ -1,5 +1,5 @@
 1. Призначення та межі
-Модель описує компоненти онлайн-зоомагазину, їхні    Provided   / Required -інтерфейси, залежності, доступ до даних і зовнішні інтеграції. Вона охоплює каталог, клієнтські й працівницькі операції, замовлення, оплату та обмін статусами доставки. Деталізація платіжного процесу відповідає Lab2–Lab4.
+Модель описує компоненти онлайн-зоомагазину, їхні Provided / Required інтерфейси, залежності, доступ до даних і зовнішні інтеграції. Вона охоплює каталог, клієнтські й працівницькі операції, замовлення, оплату та обмін статусами доставки. Деталізація платіжного процесу відповідає Lab2–Lab4.
 
 Усередині системи: Web UI, API/Application Backend, Catalog Service, Order Service, Payment Service, Delivery Integration, Payment Gateway Adapter, Scheduler, Data Access, PostgreSQL, Security Audit Log.
 
@@ -14,9 +14,9 @@ Catalog Service Перегляд каталогу, товарів, катего�
 Order Service Оформлення та читання замовлень, позицій, відгуків, надає суму/позиції замовлення Payment Service Orders, Order_Prod, Review, Review_Pet_Snapshot, Customer, Pet, Employee
 Payment Service Перевірка правил оплати, створення Payment, обробка callback, переходи статусів, перевірка залишків і атомарне списання, запуск повернення Payment, Orders, Order_Prod, Product, бізнес-правила REQ-001–REQ-017
 Payment Gateway Adapter Перетворює внутрішні команди на запити шлюзу та приймає callback, перевіряє HMAC-SHA256 до читання/зміни даних платежуНе зберігає PAN/CVV/expiry, TLS 1.3
-Delivery Integration Обмін даними доставки: запит створення/отримання tracking number і прийом оновлень статусу від зовнішнього APIDelivery, жодних email-сповіщень
+Delivery Integration Обмін даними доставки: запит створення/отримання tracking number і прийом оновлень статусу від зовнішнього API Delivery, жодних email-сповіщень
 Scheduler Не рідше ніж раз на 30 секунд знаходить pending-платежі старші за 15 хвилин і переводить їх у failed/timeout у межах 60 секунд після порогуВикликає Payment Service, самостійно не реалізує бізнес-правила
-Data AccessРепозиторії та транзакційний доступ до таблиць, ізоляція не нижче REPEATABLE READ, повтор serialization failure до 3 разів Відображає точні сутності, не є окремою БД
+Data Access Репозиторії та транзакційний доступ до таблиць, ізоляція не нижче REPEATABLE READ, повтор serialization failure до 3 разів Відображає точні сутності, не є окремою БД
 PostgreSQL 16+ Персистентне реляційне сховище обмеження цілісності та stock >= 0
 Security Audit Log Зберігає записи безпеки для callback-відмов та конфліктів UTC timestamp, pay_id або позначка відсутності, HTTP-код, retention не менше 90 днів
 3. Інтерфейси
