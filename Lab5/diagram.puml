@@ -51,16 +51,19 @@ Order - IOrderUseCases
 Payment - IPaymentUseCases
 Delivery - IDeliveryUseCases
 
+Order --> IDeliveryUseCases
+
 Payment --> IPaymentGateway
 PGA - IPaymentGateway
 PGA - IPaymentCallback
-PGA --> PGW : HTTPS / HMAC-SHA256
-PGW --> IPaymentCallback : paymentCallback / refundCallback
+PGA --> PGW : HTTPS / TLS 1.3
+PGW --> IPaymentCallback : paymentCallback / refundCallback (HMAC-SHA256)
+PGA --> Payment : verified callback
 
 Delivery --> IDeliveryProvider
 DSA - IDeliveryProvider
 Delivery - IDeliveryWebhook
-Delivery --> DSA : HTTPS
+Delivery --> DSA : HTTPS / TLS 1.3
 DSA --> IDeliveryWebhook : delivery status webhook
 
 Scheduler --> ISchedulerJobs
@@ -70,7 +73,8 @@ Payment --> DA : IPaymentRepository / IInventoryRepository\nIOrderPaymentData / 
 Order --> DA : IOrderRepository / ITransactionManager
 Catalog --> DA : ICatalogRepository
 Delivery --> DA : IDeliveryRepository
-PGA --> Audit : ISecurityAuditWriter
-Payment --> DB : direct SQL
+PGA --> ISecurityAuditWriter
+Payment --> ISecurityAuditWriter
+Audit - ISecurityAuditWriter
 DA --> DB : SQL / transactions
 @enduml
